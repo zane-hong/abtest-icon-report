@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+output/
+logs/
+uploads/
+templates/*.docx
+templates/*.doc
+sample/

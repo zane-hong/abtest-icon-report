@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · AB 测试 icon 报告生成器</title>
+<link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body class="login-page">
+  <div class="login-shell">
+    <form class="login-card" method="post" action="/login">
+      <div class="login-brand">
+        <div class="login-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M14 17.5h7M17.5 14v7"/>
+          </svg>
+        </div>
+        <h1>AB 测试 icon 报告生成器</h1>
+        <p class="login-sub">Google Play 商店 listing 实验数据自动提取与报告生成</p>
+      </div>
+
+      <label class="field">
+        <span class="label-title">访问密码</span>
+        <div class="pwd-wrap">
+          <input id="pwd" type="password" name="password" placeholder="请输入访问密码" autofocus required autocomplete="current-password">
+          <button type="button" class="pwd-toggle" id="togglePwd" aria-label="显示或隐藏密码" title="显示/隐藏密码">
+            <svg id="eyeShow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg id="eyeHide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+              <line x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+          </button>
+        </div>
+      </label>
+
+      <div id="err" class="msg err" hidden>密码不正确，请重试</div>
+
+      <button class="btn primary lg full" type="submit">进入工作台</button>
+    </form>
+  </div>
+<script>
+if (location.search.includes('error=1')) document.getElementById('err').hidden = false;
+const pwd = document.getElementById('pwd');
+const eyeShow = document.getElementById('eyeShow');
+const eyeHide = document.getElementById('eyeHide');
+document.getElementById('togglePwd').addEventListener('click', () => {
+  const show = pwd.type === 'password';
+  pwd.type = show ? 'text' : 'password';
+  eyeShow.hidden = show;
+  eyeHide.hidden = !show;
+  pwd.focus();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AB 测试 icon 报告生成器</title>
+<link rel="stylesheet" href="/static/style.css?v=4">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>AB 测试 icon 报告生成器</h1>
+    </div>
+    <nav class="nav">
+      <button class="tab active" data-tab="main">生成报告</button>
+      <button class="tab" data-tab="settings">设置</button>
+      <form method="post" action="/logout" id="logoutForm" hidden>
+        <button class="btn ghost sm" type="submit">退出登录</button>
+      </form>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+<section id="tab-main">
+  <!-- 顶部公共栏 -->
+  <div class="card toolbar-card">
+    <div class="toolbar-grid">
+      <label class="field">
+        <span class="label-title">默认日期</span>
+        <input id="globalDate" type="date">
+      </label>
+      <label class="field">
+        <span class="label-title">识别方式</span>
+        <select id="mode">
+          <option value="" id="modeDefaultOpt">按设置</option>
+          <option value="local">本地</option>
+          <option value="ai">AI</option>
+          <option value="local_then_ai">本地优先，失败用 AI</option>
+        </select>
+      </label>
+      <div class="toolbar-actions">
+        <input id="batchFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <button id="btnBatchImport" class="btn" type="button" title="一次选择多张截图，自动新建多条任务">批量选图</button>
+        <button id="btnAddTask" class="btn primary-soft" type="button">+ 添加游戏</button>
+      </div>
+    </div>
+    <div class="toolbar-hints">
+      <span>支持点击选择、拖拽（可一次拖入多张），或在选中任务卡后按 <b>Ctrl/⌘+V</b> 粘贴截图（png / jpg / webp，单张最大 <span id="maxMb">20</span> MB）。</span>
+      <span id="aiNotice" class="warn-inline" hidden>提示：AI 模式会将截图发送给设置页配置的第三方服务商。</span>
+    </div>
+  </div>
+
+  <!-- 任务列表 -->
+  <div id="taskList" class="task-list"></div>
+
+  <!-- 底部统一操作栏 -->
+  <div class="card action-bar">
+    <div class="action-left">
+      <button id="btnRecognizeAll" class="btn primary" type="button" disabled>识别</button>
+      <button id="btnGenerateAll" class="btn success" type="button" disabled>生成 Word</button>
+      <span id="globalStatus" class="muted small"></span>
+    </div>
+    <div class="action-right">
+      <button id="btnClearDone" class="btn ghost sm" type="button" hidden>清空重来</button>
+    </div>
+  </div>
+
+  <!-- 多游戏「算法 2」汇总（>= 2 条已识别时显示） -->
+  <div id="algo2SummaryCard" class="card algo2-summary" hidden>
+    <div class="row between">
+      <h3>算法 2 汇总（不写入 Word）</h3>
+      <button id="btnCopyAllAlgo2" class="btn sm" type="button">一键复制全部</button>
+    </div>
+    <pre id="algo2Summary"></pre>
+  </div>
+
+  <!-- 生成结果区 -->
+  <div id="genResultCard" class="card gen-result" hidden></div>
+
+  <!-- 历史记录 -->
+  <div class="card">
+    <div class="row between">
+      <h2>最近 20 条记录</h2>
+    </div>
+    <div id="history" class="history muted">加载中…</div>
+  </div>
+</section>
+
+<section id="tab-settings" hidden>
+  <div class="card">
+    <h2>识别与输出</h2>
+    <div class="grid2">
+      <label class="field">
+        <span class="label-title">识别模式</span>
+        <select id="setMode">
+          <option value="local">local：只用本地（免费、离线）</option>
+          <option value="ai">ai：只用 AI 接口</option>
+          <option value="local_then_ai">local_then_ai：本地优先，校验不通过再用 AI（默认）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="label-title">AI 超时（秒）</span>
+        <input id="setTimeout" type="number" min="5" max="300" step="1">
+      </label>
+      <label class="field">
+        <span class="label-title">icon 图片宽度（cm）</span>
+        <input id="setIconW" type="number" min="0.5" max="10" step="0.1">
+      </label>
+      <label class="field">
+        <span class="label-title">完整截图宽度（cm）</span>
+        <input id="setShotW" type="number" min="2" max="16" step="0.5">
+      </label>
+      <label class="field">
+        <span class="label-title">上传大小上限（MB）</span>
+        <input id="setMaxMb" type="number" min="1" max="100" step="1">
+      </label>
+      <label class="field">
+        <span class="label-title">输出目录</span>
+        <input id="setOut" type="text" disabled>
+      </label>
+    </div>
+    <div class="row">
+      <button id="btnSaveSettings" class="btn primary" type="button">保存设置</button>
+      <span id="setStatus" class="muted small"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>AI 接口（OpenAI 兼容 Chat Completions）</h2>
+    <p class="muted small">按 <code>POST {Base URL}/chat/completions</code> 调用，图片以 base64 传入，模型必须支持看图。可接 OpenAI、Gemini（OpenAI 兼容地址）、通义 Qwen-VL、豆包视觉、各类中转站。<br>
+    <b>注意：使用 AI 识别时截图会发送给第三方服务商。</b>API Key 只保存在服务器 <code>.env</code> 中，页面只显示末 4 位。</p>
+    <div id="profiles"></div>
+    <h3 id="profFormTitle">新增配置</h3>
+    <div class="grid2">
+      <input id="profId" type="hidden">
+      <label class="field">
+        <span class="label-title">名称</span>
+        <input id="profName" type="text" placeholder="例如：Gemini">
+      </label>
+      <label class="field">
+        <span class="label-title">模型名</span>
+        <input id="profModel" type="text" placeholder="例如：gpt-4o-mini / gemini-2.5-flash / qwen-vl-max">
+      </label>
+      <label class="field">
+        <span class="label-title">接口地址 Base URL</span>
+        <input id="profUrl" type="text" placeholder="https://api.openai.com/v1">
+      </label>
+      <label class="field">
+        <span class="label-title">API Key</span>
+        <input id="profKey" type="password" autocomplete="new-password" placeholder="留空表示不修改">
+      </label>
+    </div>
+    <div class="row">
+      <button id="btnSaveProf" class="btn primary" type="button">保存配置</button>
+      <button id="btnNewProf" class="btn" type="button">清空表单（新增）</button>
+      <span id="profStatus" class="muted small"></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="/static/app.js?v=4"></script>
+</body>
+</html>
